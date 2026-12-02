@@ -173,13 +173,31 @@ void benchmark_stb_execprev(uint64_t *timings, void *workload, size_t workload_s
   for (int i = 0; i < MEASUREMENTS; ++i) {
 
     t_start = rdtsc_begin();
-    mprotect(workload, workload_size, PROT_NONE);
+    int ret = mprotect(workload, workload_size, PROT_NONE);
     t_end = rdtsc_end();
-    
+    // only the switch to PROT_NONE is timed; making the workload executable again costs about the same
+    if (ret || mprotect(workload, workload_size, PROT_READ | PROT_EXEC)) { perror("mprotect"); exit(EXIT_FAILURE); }
+
     timings[i] = t_end - t_start;
-    mprotect(workload, workload_size, PROT_READ | PROT_EXEC);
   }
   
+}
+
+static void *populated_workload(size_t size) {
+  int prot_rx, prot_rwx;
+  void *p;
+
+  prot_rx = PROT_READ | PROT_EXEC;
+  prot_rwx = PROT_READ | PROT_WRITE | PROT_EXEC;
+
+  p = mmap(NULL, size, prot_rwx, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+  if (p == MAP_FAILED) { perror("mmap"); exit(EXIT_FAILURE); }
+
+  madvise(p, size, MADV_NOHUGEPAGE);  // 4 KiB page-table entries, like typical code pages
+  memset(p, 'a', size);               // populate the page tables
+
+  if (mprotect(p, size, prot_rx)) { perror("mprotect"); exit(EXIT_FAILURE); }
+  return p;
 }
 
 void benchmark(enum benchmark bench) {
@@ -207,16 +225,14 @@ void benchmark(enum benchmark bench) {
       break;
     case STB_EXECPREV64:
       workload_size = 64 * pagesize;
-      // workload = malloc(workload_size);
-      workload = mmap(NULL, workload_size, PROT_READ | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+      workload = populated_workload(workload_size);
       benchmark_stb_execprev(timings, workload, workload_size);
       munmap(workload, workload_size);
       // free(workload);
       break;
     case STB_EXECPREV4096:
       workload_size = 4096 * pagesize;
-      // workload = malloc(workload_size);
-      workload = mmap(NULL, workload_size, PROT_READ | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+      workload = populated_workload(workload_size);
       benchmark_stb_execprev(timings, workload, workload_size);
       munmap(workload, workload_size);
       // free(workload);

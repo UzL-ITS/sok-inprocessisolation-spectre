@@ -1,3 +1,12 @@
+/*
+ * Part of the artifact of "SoK: In-Process Isolation in the Era of Spectre Attacks".
+ *
+ * Spectre-RSB (ret2spec) PoC for ERIM. Modified C port of demos/ret2spec_sa.cc,
+ * demos/ret2spec_common.cc and demos/utils.cc from
+ * Google SafeSide (https://github.com/google/safeside, commit 31dca2d),
+ * Copyright (c) 2020, Google LLC (BSD 3-Clause License).
+ * See PROVENANCE.md and THIRD_PARTY_LICENSES.md in the root of the repository.
+ */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -28,6 +37,10 @@ char *stack_mark_pointers[2048];
 int stack_pointer = -1;
 
 unsigned char * create_secret() {
+#if SCENARIO == 0
+    // baseline without isolation: the secret is ordinary heap memory
+    unsigned char* secret = malloc(sizeof(unsigned char) * 128);
+#else
     // init isolation and sh mem
     if(erim_init(4096, ERIM_FLAG_ISOLATE_TRUSTED)) {
         exit(EXIT_FAILURE);
@@ -39,6 +52,7 @@ unsigned char * create_secret() {
 
     // allocate secret
     unsigned char* secret = erim_malloc(sizeof(unsigned char) * 128);
+#endif
     if(secret == NULL) {
         printf("allocation of secret failed\n");
         exit(EXIT_FAILURE);
@@ -191,7 +205,7 @@ char Ret2specLeakByte() {
     }
     iterations++;
     if (run > ITER) {
-      return "_";
+      return '_';
     }
   }
 }
@@ -206,7 +220,7 @@ static void ReturnsFalseRecursion() {
 
 int main(int argc, char **argv) {
   #if EXEC_PREV == 1
-    setupTAndU(0,0, &dead_code, &dead_code);
+    setupTAndU(0,0, (uint8_t*)&dead_code, (uint8_t*)&dead_code);
   #endif
 
     pagesize = sysconf(_SC_PAGESIZE);

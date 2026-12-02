@@ -1,3 +1,14 @@
+/*
+ * Part of the artifact of "SoK: In-Process Isolation in the Era of Spectre Attacks".
+ *
+ * Spectre-BTB PoC for ERIM. Modified combination of pocs/spectre/BTB/sa_ip/main.cpp from
+ * transientfail (https://github.com/isec-tugraz/transientfail, commit 43947508),
+ * (C) 2020 Graz University of Technology (zlib License).
+ * and demos/spectre_v1_btb_sa.cc from
+ * Google SafeSide (https://github.com/google/safeside, commit 31dca2d),
+ * Copyright (c) 2020, Google LLC (BSD 3-Clause License).
+ * See PROVENANCE.md and THIRD_PARTY_LICENSES.md in the root of the repository.
+ */
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
@@ -88,6 +99,10 @@ void move_animal(Animal* animal, size_t index, bool read_from_private_data) {
 
 
 char * create_secret() {
+#if SCENARIO == 0
+  // baseline without isolation: the secret is ordinary heap memory
+  char* data = (char*)malloc(sizeof(char) * 128);
+#else
   // init isolation and sh mem
   if(erim_init(4096, ERIM_FLAG_ISOLATE_TRUSTED)) {
     exit(EXIT_FAILURE);
@@ -100,6 +115,7 @@ char * create_secret() {
 
   // allocate secret
   char* data = (char*)erim_malloc(sizeof(char) * 128);
+#endif
 
   if(data == NULL) {
     printf("allocation of secret failed\n");

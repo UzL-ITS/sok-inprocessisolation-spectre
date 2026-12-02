@@ -76,6 +76,7 @@ void *check(void *p) {
 /********************************************************************
 Transientfail Spectre STL sa_ip code.
 Source: https://github.com/isec-tugraz/transientfail/blob/43947508d8ba9ffc3066ae6781174de8ac5c6de1/pocs/spectre/STL/main.c
+(C) 2020 Graz University of Technology, zlib License, see THIRD_PARTY_LICENSES.md
 Modified to work with TME-Box and contain a universal read gadget
 ********************************************************************/
 #define PUBLIC      "###################"

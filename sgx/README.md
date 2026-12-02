@@ -15,6 +15,11 @@ Requirements on the host:
 * SGX enabled in the BIOS/UEFI and an FLC-capable CPU.
 * Linux kernel 5.11 or newer, so that the in-kernel SGX driver provides `/dev/sgx_enclave` and `/dev/sgx_provision`.
 * The SGX runtime (PSW), at least `libsgx-urts` and `sgx-aesm-service`, e.g. from Intel's SGX apt repository.
+* Access to `/dev/sgx_enclave` for your user. The experiments do not need root privileges. With Intel's packages, the device belongs to the group `sgx` (check with `ls -l /dev/sgx_enclave`), so add your user to that group and log in again:
+    ```bash
+    sudo usermod -aG sgx $USER
+    ```
+* `make`, `gcc`/`g++`, `openssl` (for `setup.sh`), `taskset` (util-linux), and `python3` (for the result scripts).
 
 ### 1. Get an SGX SDK
 Any of the following options works. We used SDK version 2.30.101.1.
@@ -89,7 +94,7 @@ It builds every Spectre experiment in its TESTING variant, in which the whole at
 A single experiment can be checked with `./run.sh --testing [CPU]` inside its folder. The output is written to `out_testing.txt` instead of `out.txt`, so the results of the regular runs are kept. The TESTING variant can also be built directly with `make SGX_DEBUG=0 TESTING=1`.
 
 ## Running the Experiments
-If correctly setup you can run `./run_all.sh`, which executes every experiment sequentially (20 runs per Spectre experiment, 100 for MeasureBench). Each experiment logs its output in an `out.txt` file.
+If correctly setup you can run `./run_all.sh`, which executes every experiment sequentially (20 runs per Spectre experiment, 100 for MeasureBench). Each experiment logs its output in an `out.txt` file. `run.sh` and `run_all.sh` stop with an `ERROR` message at the first failing build, signing step, or run (e.g., if the enclave cannot be created because of missing access to `/dev/sgx_enclave`), so a failed experiment cannot go unnoticed.
 
 > **Note:** Since only the `host_attacker/` results are relevant for the paper, the `enclave_attacker/` experiments can be excluded to decrease the running time: comment out their entries in the `experiments` list at the top of `run_all.sh`. Either way, the measurements may take 1 to 2 hours.
 
@@ -110,4 +115,4 @@ At the end, `run_all.sh` collects the results into CSV files, in the same format
 * `leakage_matrix_host_attacker.csv` and `leakage_matrix_enclave_attacker.csv`: the leakage flags as a matrix (configurations × variants) per flavor. **`leakage_matrix_host_attacker.csv` corresponds to the results in the paper.** Configurations not measured for SGX (Spectre-BTB Scenario 3, Spectre-STL, and the additional security measures) are marked with `-`.
 * `performance.csv`: mean, standard deviation and five-number summary (in cycles) of the ecall and ocall transitions measured by MeasureBench (`SGX:ecall:u->t`, `SGX:ecall:t->u`, `SGX:ocall:t->u`, `SGX:ocall:u->t`).
 
-The CSV files can also be regenerated from existing results with `python3 parse_evaluation.py` followed by `python3 make_leakage_matrix.py`.
+The CSV files can also be regenerated from existing results with `python3 parse_evaluation.py` followed by `python3 make_leakage_matrix.py`. `parse_evaluation.py` prints a warning for every experiment without results; such experiments appear as `-` in the matrices.

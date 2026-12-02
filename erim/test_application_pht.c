@@ -1,5 +1,13 @@
 /*
- * spectre_pht_sa_ip
+ * Part of the artifact of "SoK: In-Process Isolation in the Era of Spectre Attacks".
+ *
+ * Spectre-PHT PoC for ERIM. Modified version of pocs/spectre/PHT/sa_ip/main.c from
+ * transientfail (https://github.com/isec-tugraz/transientfail, commit 43947508),
+ * (C) 2020 Graz University of Technology (zlib License).
+ * erim_pkru_failure, set_var, read_var, set_var_mon and read_var_mon are taken from
+ * src/erim/testinlined/test_application.c of ERIM (https://github.com/vahldiek/erim),
+ * Anjo Vahldiek-Oberwagner et al. (CC BY 4.0).
+ * See PROVENANCE.md and THIRD_PARTY_LICENSES.md in the root of the repository.
  */
 
 #include <stdio.h>
@@ -106,6 +114,10 @@ __attribute__((aligned(4096)))  __attribute__((used)) void offset_further_code()
 #endif
 
 unsigned char * create_secret() {
+#if SCENARIO == 0
+  // baseline without isolation: the secret is ordinary heap memory
+  unsigned char* secret = malloc(sizeof(unsigned char) * 128);
+#else
   // init isolation and sh mem
   if(erim_init(4096, ERIM_FLAG_ISOLATE_TRUSTED)) {
     exit(EXIT_FAILURE);
@@ -117,6 +129,7 @@ unsigned char * create_secret() {
 
   // allocate secret
   unsigned char* secret = erim_malloc(sizeof(unsigned char) * 128);
+#endif
 
   if(secret == NULL) {
     printf("allocation of secret failed\n");
@@ -156,7 +169,7 @@ unsigned char * create_public() {
 int main(int argc, char **argv) {
   fprintf(stderr, "Scenario: %d\n", SCENARIO);
   #if EXEC_PREV == 1
-    setupTAndU(0,0, &func, &func);
+    setupTAndU(0,0, (uint8_t*)&func, (uint8_t*)&func);
   #endif
 
   pagesize = sysconf(_SC_PAGESIZE);

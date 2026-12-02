@@ -1,3 +1,13 @@
+/*
+ * Part of the artifact of "SoK: In-Process Isolation in the Era of Spectre Attacks".
+ *
+ * The enclave project structure is based on the SampleEnclave of the Intel SGX SDK,
+ * Copyright (C) 2011-2021 Intel Corporation. All rights reserved. (BSD 3-Clause License)
+ * The Spectre-PHT attack is a modified version of pocs/spectre/PHT/sa_ip/main.c from
+ * transientfail (https://github.com/isec-tugraz/transientfail, commit 43947508),
+ * (C) 2020 Graz University of Technology (zlib License).
+ * See PROVENANCE.md and THIRD_PARTY_LICENSES.md in the root of the repository.
+ */
 #include <stdio.h>
 #include <string.h>
 #include <assert.h>
@@ -213,7 +223,7 @@ int ocall_cache_decode(int index){
 int SGX_CDECL main(int argc, char *argv[])
 {
 #ifdef TESTING
-    printf("[WARNING]: Running in testing mode (enclave is not used. Attack fully runs within the main process. This test should leak, as everythings reside in the same compartment! Comment the #define TESTING to run the PoC split up into enclave and main-process.)\n");
+    printf("[WARNING]: Running in testing mode: the whole attack runs inside the enclave. This test should leak, as everything resides in the same compartment. Run run.sh without --testing (build without TESTING=1) to split the attack between enclave and host app.\n");
 #endif
 
     (void)(argc);

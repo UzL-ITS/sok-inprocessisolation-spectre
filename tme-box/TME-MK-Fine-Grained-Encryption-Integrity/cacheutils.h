@@ -4,6 +4,10 @@
   $ git clone https://github.com/IAIK/transientfail/
   $ cd transientfail/pocs/libcache
   $ make
+
+  (C) 2020 Graz University of Technology, zlib License, see THIRD_PARTY_LICENSES.md
+  Modified for TME-Box: includes colorcodes.h, page-aligns cache_encode, and adds
+  cache_encode_new, cache_decode_i and cache_decode.
 */
 
 #ifndef _CACHEUTILS_H_

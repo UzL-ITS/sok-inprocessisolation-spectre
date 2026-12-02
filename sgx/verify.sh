@@ -28,9 +28,6 @@ experiments=(
     "host_attacker/Spectre_RSB_Scenario_3"
 )
 
-# run.sh uses sudo; ask for the password once up front
-sudo -v || exit 1
-
 summary=()
 failed=0
 for experiment in "${experiments[@]}"; do

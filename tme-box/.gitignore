@@ -23,7 +23,8 @@ rsb_*
 stl_*
 *.log
 *.tmp
-*.csv
+# generated result tables; the reference results in results/ are tracked
+/*.csv
 *.pdf
 *.aux
 *.fls

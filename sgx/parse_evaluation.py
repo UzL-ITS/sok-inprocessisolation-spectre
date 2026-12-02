@@ -5,6 +5,8 @@
                      <flavor>/Spectre_<VARIANT>_Scenario_<N>/out.txt.
                      sandbox = sgx-enclave-attacker or sgx-host-attacker,
                      score = runs with leakage, total = runs, leakage = 1 if any run leaked.
+                     Experiments without results are reported as a warning and appear
+                     as "-" (not measured) in the leakage matrix.
 * performance CSV -- one row per transition from MeasureBench/out.txt,
                      summarising the raw "[ecall|ocall][<direction>]: <cycles>" samples.
 """
@@ -12,6 +14,7 @@
 import argparse
 import csv
 import re
+import sys
 from pathlib import Path
 
 FLAVORS = {"enclave_attacker": "sgx-enclave-attacker",
@@ -36,12 +39,16 @@ def write_leakage_csv(root: Path, path: Path):
             for exp in sorted((root / flavor).glob("Spectre_*")):
                 match = EXPERIMENT_RE.match(exp.name)
                 out = exp / "out.txt"
-                if not match or not out.is_file():
+                if not match:
+                    continue
+                if not out.is_file():
+                    print(f"WARNING: {flavor}/{exp.name}: no out.txt (not run?)", file=sys.stderr)
                     continue
                 variant, scenario = match.group(1), SCENARIOS.get(match.group(2), match.group(2))
                 runs = [int(m.group(2)) for line in out.read_text().splitlines()
                         if (m := RESULT_RE.match(line))]
                 if not runs:
+                    print(f"WARNING: {flavor}/{exp.name}: no results in out.txt", file=sys.stderr)
                     continue
                 leaky = sum(1 for r in runs if r > 0)
                 writer.writerow([sandbox, variant, scenario, "",

@@ -30,9 +30,10 @@ for experiment in "${experiments[@]}"; do
     echo -e "\nRunning script in: $experiment"
 
     if [ -x "$experiment/run.sh" ]; then
-        (cd "$experiment" && ./run.sh "$CPU")
+        (cd "$experiment" && ./run.sh "$CPU") || { echo "ERROR: $experiment failed" >&2; exit 1; }
     else
-        echo "run.sh not found or not executable in $experiment"
+        echo "ERROR: run.sh not found or not executable in $experiment" >&2
+        exit 1
     fi
 done
 
@@ -51,12 +52,13 @@ done
 
 # Execute MeasureBench
 if [ -x "MeasureBench/run.sh" ]; then
-    (cd MeasureBench && ./run.sh "$CPU")
+    (cd MeasureBench && ./run.sh "$CPU") || { echo "ERROR: MeasureBench failed" >&2; exit 1; }
     echo "Results for MeasureBench are located at MeasureBench/out.txt"
 else
-    echo "run.sh not found or not executable in MeasureBench"
+    echo "ERROR: run.sh not found or not executable in MeasureBench" >&2
+    exit 1
 fi
 
 # Collect the results into CSV files
-python3 parse_evaluation.py
+python3 parse_evaluation.py || exit 1
 python3 make_leakage_matrix.py

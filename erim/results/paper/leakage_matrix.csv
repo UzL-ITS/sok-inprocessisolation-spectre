@@ -1,0 +1,6 @@
+Scenario,PHT,BTB,RSB,STL
+SCCA,0,0,0,0
+TCA,0,0,0,0
+{TCA + Serialization},-,-,-,-
+STB,1,1,1,1
+{STB + Execution prevention},0,0,0,0

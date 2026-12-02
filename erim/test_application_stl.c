@@ -1,12 +1,17 @@
+/*
+ * Part of the artifact of "SoK: In-Process Isolation in the Era of Spectre Attacks".
+ *
+ * Spectre-STL PoC for ERIM. Modified version of pocs/spectre/STL/main.c from
+ * transientfail (https://github.com/isec-tugraz/transientfail, commit 43947508),
+ * (C) 2020 Graz University of Technology (zlib License).
+ * See PROVENANCE.md and THIRD_PARTY_LICENSES.md in the root of the repository.
+ */
 #include <pthread.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-#include <sys/prctl.h>
-#include <seccomp.h>
-#include <linux/seccomp.h>
 
 #include "spex.h"
 #include "libcache/cacheutils.h"
@@ -24,6 +29,10 @@ int64_t* data;
 #endif
 
 char * create_secret() {
+#if SCENARIO == 0
+  // baseline without isolation: the secret is ordinary heap memory
+  char* data = (char*)malloc(sizeof(char) * 128);
+#else
   // init isolation and sh mem
   if(erim_init(4096, ERIM_FLAG_ISOLATE_TRUSTED)) {
     exit(EXIT_FAILURE);
@@ -36,6 +45,7 @@ char * create_secret() {
 
   // allocate secret
   char* data = (char*)erim_malloc(sizeof(char) * 128);
+#endif
 
   if(data == NULL) {
     printf("allocation of secret failed\n");
@@ -159,7 +169,7 @@ void access_array(unsigned char* public, int64_t index) {
 
 int main(int argc, const char **argv) {
   #if EXEC_PREV == 1
-    setupTAndU(0,0, &func, &func);
+    setupTAndU(0,0, (uint8_t*)&func, (uint8_t*)&func);
   #endif
 
   data = malloc(128);

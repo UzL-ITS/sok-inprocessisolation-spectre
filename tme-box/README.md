@@ -61,8 +61,25 @@ Each PoC calibrates the Flush+Reload threshold at startup and prints it (`Flush+
 
 `PROTECTED` means that no byte of the secret was recovered; any leakage is reported as `LEAKY` and results in a leakage flag of 1 in `leakage.csv` and a ghost icon in `leakage_table.pdf`.
 
+### Provenance
+The PoCs are based on publicly available PoCs; the derived parts are marked in the source files:
+
+| File | Based on | Changes |
+| --- | --- | --- |
+| `spectre_pht.c` | transientfail `pocs/spectre/PHT/sa_ip/main.c` ([commit `43947508`](https://github.com/isec-tugraz/transientfail/tree/43947508d8ba9ffc3066ae6781174de8ac5c6de1)) | Secret and public data in separate allocations of the TME-Box allocator, bounds check against a length read through flushed pointers, transmit through a function pointer, 100000 attempts. |
+| `spectre_stl.c` | transientfail `pocs/spectre/STL/main.c` (same commit) | The bypassed store overwrites a pointer (public → secret) instead of the secret itself, so the stale pointer acts as a universal read gadget. The transmit only executes if the speculatively loaded byte matches the secret byte at that position (in all scenarios, not only STB). This suppresses noise; a byte can still only be transmitted if the secret was loaded speculatively. |
+| `spectre_btb.c` | — | Written for this artifact: an indirect call through a mistrained branch target, whose function pointer is flushed and delayed by a chain of divisions (`speculate()`). `spectre_btb_stb.c` is not built by the `Makefile` and not part of the evaluation. |
+| `spectre_rsb.c`, `spectre_rsb.asm` | Ideas from Google SafeSide `demos/ret2spec_callret_disparity.cc` and `UnwindStackAndSlowlyReturnTo()` | Written for this artifact: `slow_return` replaces the return address on the stack, so that the RSB and the stack disagree, and delays the return (`clflush` of the stack slot as in SafeSide, or a chain of divisions). In the `_ret` variants, a `ret` then speculatively continues at the address predicted by the RSB; the other variants use `pop` and an indirect `jmp` instead, as TME-Box replaces returns with indirect jumps. |
+| `cacheutils.h` | transientfail `pocs/libcache` (same commit) | Adds `cache_encode_new`, `cache_decode_i`, and `cache_decode`, and page-aligns `cache_encode`. |
+
+The code from transientfail is licensed under the zlib license, see [`THIRD_PARTY_LICENSES.md`](TME-MK-Fine-Grained-Encryption-Integrity/THIRD_PARTY_LICENSES.md). The TME-Box code in [`TME-MK-Fine-Grained-Encryption-Integrity/`](TME-MK-Fine-Grained-Encryption-Integrity/) is licensed under its own [license](TME-MK-Fine-Grained-Encryption-Integrity/LICENSE).
+
 ## Benchmark
 `make run_benchmarks` (the last step of `build.sh`) measures the cost of the TME-Box switches with `benchmarking.c`: `TME-Box` (pointer masking), `TME-Box-Serial` (switch serialized with `mfence`), and `TME-Box-ExecPrev (64)`/`(4096)` (execution prevention via `mprotect` over 64 and 4096 pages). The results are printed as `CSV:` rows containing iterations, mean, standard deviation and the five-number summary, which `parse_evaluation.py` collects into `performance.csv`. The [top-level README](../README.md#transition-overhead) explains how these numbers relate to the overhead figure of the paper.
+
+For `TME-Box-ExecPrev`, the workload is mapped, every page is written once, and the mapping is backed by 4 KiB pages (`MADV_NOHUGEPAGE`), so that `mprotect` has to update populated page-table entries like for code that has been executed. Each measurement times the switch to `PROT_NONE`; making the workload executable again is not timed and costs about the same. A failing `mmap` or `mprotect` aborts the benchmark.
+
+> **Note:** The version of `benchmarking.c` behind Figure 3 of the submitted paper protected a mapping that was never touched. Without page-table entries, `mprotect` only updates the VMA, so its cost hardly depended on the size (in the paper: 738 cycles for 64 and 850 cycles for 4096 pages). With populated pages, it grows with the number of pages: on our TME-Box machine (with the fixed core clock described above), the median is 3,288 cycles for 64 and 136,526 cycles for 4096 pages, compared to 812 and 1,276 cycles with the old version of the benchmark in the same setup.
 
 ### Special cases
 * All steps in `build.sh` are wrapped in `timeout 60`. This is sufficient for the PoC runs, but not for the initial builds of glibc and PartitionAlloc. Build these once beforehand in a container shell (`make glibc`, `make partition` in `TME-MK-Fine-Grained-Encryption-Integrity/`) so that the artifacts already exist in the bind mount when the evaluation starts.

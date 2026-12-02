@@ -1,3 +1,12 @@
+/*
+ * Part of the artifact of "SoK: In-Process Isolation in the Era of Spectre Attacks".
+ *
+ * Modified version of the header generated from pocs/libcache (cache.h, cache.c) of
+ * transientfail (https://github.com/isec-tugraz/transientfail, commit 43947508),
+ * (C) 2020 Graz University of Technology (zlib License).
+ * Modified to build in this project (and inside an SGX enclave).
+ * See PROVENANCE.md and THIRD_PARTY_LICENSES.md in the root of the repository.
+ */
 #ifndef _CACHEUTILS_H_
 #define _CACHEUTILS_H_
 

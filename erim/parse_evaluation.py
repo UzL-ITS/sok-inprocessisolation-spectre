@@ -3,6 +3,9 @@
 
 * leakage CSV     -- one row per variant/configuration from leaks_<variant>.txt.
                      score = runs with leakage, total = runs, leakage = 1 if any run leaked.
+                     The "Plain" rows are the baseline without isolation, in which every
+                     PoC has to leak. A configuration without results gets leakage "-"
+                     and makes the script exit with an error.
 * performance CSV -- one row per switch type and size from context_switch_meas_<SIZE>.txt,
                      summarising the raw "[<category>]: <cycles>" samples.
 """
@@ -10,9 +13,10 @@
 import argparse
 import csv
 import re
+import sys
 from pathlib import Path
 
-SCENARIOS = {"SCCA", "TCA", "STB"}
+SCENARIOS = {"Plain", "SCCA", "TCA", "STB"}
 MEASURES = {"exec prev": "Execution prevention"}
 
 # "STB + exec prev: Should not leak"
@@ -43,16 +47,31 @@ def parse_leakage(path: Path):
 
 
 def write_leakage_csv(files, path: Path):
+    """Write the leakage CSV and return (errors, warnings) found in the results."""
+    errors, warnings = [], []
     with path.open("w", newline="") as fh:
         writer = csv.writer(fh)
         writer.writerow(["sandbox", "variant", "scenario", "security-measure",
                          "score", "total", "leakage"])
         for f in files:
             variant = f.stem.split("_", 1)[1].upper()
-            for (scenario, measure), runs in parse_leakage(f).items():
+            configs = parse_leakage(f)
+            for (scenario, measure), runs in configs.items():
+                if not runs:
+                    # e.g. an aborted run: never report a missing result as "no leakage"
+                    errors.append(f"{f.name}: no results for {scenario} {measure}".rstrip())
+                    writer.writerow(["erim", variant, scenario, measure, 0, 0, "-"])
+                    continue
                 leaky = sum(1 for r in runs if r > 0)
                 writer.writerow(["erim", variant, scenario, measure,
                                  leaky, len(runs), 1 if leaky else 0])
+            plain = configs.get(("Plain", ""))
+            if plain is None:
+                warnings.append(f"{f.name}: no Plain (no isolation) baseline")
+            elif plain and not any(r > 0 for r in plain):
+                warnings.append(f"the {variant} PoC did not leak without isolation (Plain), "
+                                "so its other results are not meaningful on this machine")
+    return errors, warnings
 
 
 def quantile(values, q):
@@ -103,12 +122,17 @@ def main(argv=None):
     perf_files = sorted(result_dir.glob("context_switch_meas_*.txt"),
                         key=lambda f: int(f.stem.rsplit("_", 1)[1]))
 
-    write_leakage_csv(leak_files, Path(args.leakage_csv))
+    errors, warnings = write_leakage_csv(leak_files, Path(args.leakage_csv))
     n_perf = write_performance_csv(perf_files, Path(args.performance_csv))
 
     print(f"leakage rows from {len(leak_files)} files -> {args.leakage_csv}")
     print(f"performance rows ({n_perf}) from {len(perf_files)} files -> {args.performance_csv}")
+    for warning in warnings:
+        print(f"WARNING: {warning}", file=sys.stderr)
+    for error in errors:
+        print(f"ERROR: {error}", file=sys.stderr)
+    return 1 if errors else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

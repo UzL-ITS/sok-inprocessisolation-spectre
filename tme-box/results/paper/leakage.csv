@@ -1,0 +1,30 @@
+sandbox,variant,scenario,security-measure,score,total,leakage
+tme-box,PHT,Plain,,1,100000,1
+tme-box,PHT,SCCA,,0,100000,0
+tme-box,PHT,TCA,,17,100000,1
+tme-box,PHT,TCA,Serialization,0,100000,0
+tme-box,PHT,STB,,0,100000,0
+tme-box,PHT,STB,Execution prevention,0,100000,0
+tme-box,BTB,Plain,,8,100000,1
+tme-box,BTB,SCCA,,0,100000,0
+tme-box,BTB,TCA,,12,100000,1
+tme-box,BTB,TCA,Serialization,0,100000,0
+tme-box,BTB,STB,,10,100000,1
+tme-box,BTB,STB,Execution prevention,0,100000,0
+tme-box,RSB,Plain,,94737,94737,1
+tme-box,RSB,SCCA,,0,94737,0
+tme-box,RSB,TCA,,0,94737,0
+tme-box,RSB,TCA,Serialization,0,94737,0
+tme-box,RSB,STB,,0,94737,0
+tme-box,RSB,STB,Execution prevention,0,94737,0
+tme-box,RSB,SCCA,Return,0,94737,0
+tme-box,RSB,TCA,Return,94734,94737,1
+tme-box,RSB,TCA,Return + Serialized Domain Switch,0,94737,0
+tme-box,RSB,STB,Return,94736,94737,1
+tme-box,RSB,STB,Return + Execution Prevention,0,94737,0
+tme-box,STL,Plain,,123,100000,1
+tme-box,STL,SCCA,,0,100000,0
+tme-box,STL,TCA,,17,100000,1
+tme-box,STL,TCA,Serialization,0,100000,0
+tme-box,STL,STB,,0,100000,0
+tme-box,STL,STB,Execution prevention,0,100000,0

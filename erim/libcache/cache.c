@@ -1,3 +1,12 @@
+/*
+ * Part of the artifact of "SoK: In-Process Isolation in the Era of Spectre Attacks".
+ *
+ * pocs/libcache/cache.c from
+ * transientfail (https://github.com/isec-tugraz/transientfail, commit 43947508),
+ * (C) 2020 Graz University of Technology (zlib License).
+ * Modified: the progress output in cache_decode_pretty() is disabled.
+ * See PROVENANCE.md and THIRD_PARTY_LICENSES.md in the root of the repository.
+ */
 #include "cache.h"
 
 // ---------------------------------------------------------------------------
@@ -503,7 +512,7 @@ void cache_decode_pretty(char *leaked, int index) {
     if(flush_reload(mem + mix_i * pagesize)) {
       if((mix_i >= 'A' && mix_i <= 'Z') && leaked[index] == ' ') {
         leaked[index] = mix_i;
-        printf("\x1b[33m%s\x1b[0m\r", leaked);
+        //printf("\x1b[33m%s\x1b[0m\r", leaked);
       }
       fflush(stdout);
       sched_yield();

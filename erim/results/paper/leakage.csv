@@ -1,0 +1,21 @@
+sandbox,variant,scenario,security-measure,score,total,leakage
+erim,BTB,Plain,,10,10,1
+erim,BTB,SCCA,,0,10,0
+erim,BTB,TCA,,0,10,0
+erim,BTB,STB,,9,10,1
+erim,BTB,STB,Execution prevention,0,10,0
+erim,PHT,Plain,,10,10,1
+erim,PHT,SCCA,,0,10,0
+erim,PHT,TCA,,0,10,0
+erim,PHT,STB,,10,10,1
+erim,PHT,STB,Execution prevention,0,10,0
+erim,RSB,Plain,,10,10,1
+erim,RSB,SCCA,,0,10,0
+erim,RSB,TCA,,0,10,0
+erim,RSB,STB,,10,10,1
+erim,RSB,STB,Execution prevention,0,10,0
+erim,STL,Plain,,10,10,1
+erim,STL,SCCA,,0,10,0
+erim,STL,TCA,,0,10,0
+erim,STL,STB,,6,10,1
+erim,STL,STB,Execution prevention,0,10,0

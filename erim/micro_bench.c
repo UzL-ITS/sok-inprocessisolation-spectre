@@ -61,18 +61,24 @@ int main(int argc, char **argv) {
     size_t pagesize = 4096;
 
     char* _mem = mmap(NULL, pagesize * SIZE, PROT_WRITE | PROT_READ | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);//(char*)malloc(pagesize * (SIZE+10));
-    if (!_mem){
-        printf("%d",errno);
-        return 0;
+    if (_mem == MAP_FAILED){
+        perror("mmap");
+        return EXIT_FAILURE;
     }
+    // Back the region with 4 KiB pages like regular code. With transparent huge
+    // pages, mprotect only has to update a few page-directory entries.
+    madvise(_mem, pagesize * SIZE, MADV_NOHUGEPAGE);
 
     char* someCode = _mem;
 
+    // Touch every page so that mprotect has to update populated page-table entries
     memset(someCode, '.', 4096 * (SIZE));
 
     printf("%p\n", someCode);
 
-    setupTAndU(0,0,(uint8_t*)someCode, SIZE * pagesize);
+    // setupTAndU expects the first and the last page of the region. Passing the
+    // size instead made sizeU wrap around, so every mprotect failed with ENOMEM.
+    setupTAndU(0,0,(uint8_t*)someCode, (uint8_t*)someCode + (SIZE - 1) * pagesize);
 
     unsigned char* data = create_secret();
     printf("%p\n", data);
@@ -93,7 +99,7 @@ int main(int argc, char **argv) {
         end = rdtsc();
         times_1[i] = end - start;
 
-        char c = read_var(data);
+        char c = read_var((unsigned long *)data);
 
         start = rdtsc();
         erim_switch_to_untrusted;
@@ -106,7 +112,7 @@ int main(int argc, char **argv) {
         end = rdtsc();
         times_3[i] = end - start;
         
-        c = read_var(data);
+        c = read_var((unsigned long *)data);
 
         start = rdtsc();
         Switch_U;

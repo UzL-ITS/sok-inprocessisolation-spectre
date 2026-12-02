@@ -1,3 +1,14 @@
+/*
+ * Part of the artifact of "SoK: In-Process Isolation in the Era of Spectre Attacks".
+ *
+ * The enclave project structure is based on the SampleEnclave of the Intel SGX SDK,
+ * Copyright (C) 2011-2021 Intel Corporation. All rights reserved. (BSD 3-Clause License)
+ * The Spectre-RSB attack (ret2spec) is a modified C port of demos/ret2spec_sa.cc,
+ * demos/ret2spec_common.cc and demos/utils.cc from
+ * Google SafeSide (https://github.com/google/safeside, commit 31dca2d),
+ * Copyright (c) 2020, Google LLC (BSD 3-Clause License).
+ * See PROVENANCE.md and THIRD_PARTY_LICENSES.md in the root of the repository.
+ */
 #include <stdarg.h>
 #include <stdio.h>      /* vsnprintf */
 #include <string.h>

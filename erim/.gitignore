@@ -1,10 +1,10 @@
 # ERIM repository (cloned by the makefile)
 /erim/
 
-# Measurement results
-leaks_*.txt
-context_switch_meas_*.txt
-*.csv
+# Measurement results (results/ holds the reference results and is tracked)
+/leaks_*.txt
+/context_switch_meas_*.txt
+/*.csv
 __pycache__/
 
 # Build output
